@@ -13,10 +13,8 @@ PATH=/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin:/bin:/sbin
 rundir=$(dirname $(readlink -f $0))
 branch=$1
 
-# repository to install from: RTINST_REPO if set, then the one already installed from, then the default
-repo=$RTINST_REPO
-[ -z "$repo" ] && [ -d /etc/rtinst ] && repo=$(git -C /etc/rtinst config --get remote.origin.url 2>/dev/null)
-[ -z "$repo" ] && repo=https://github.com/arakasi72/rtinst.git
+# repository to install from, set RTINST_REPO to use a different one
+repo=${RTINST_REPO:-https://github.com/krg3/rtinst.git}
 
 # function to ask user for y/n response
 ask_user(){
@@ -62,7 +60,8 @@ if [ -d /etc/rtinst ] && [ -z $branch ]; then
   if [ -z $branch ]; then
     branch=$(git describe --tags --exact-match)
     if [ ${branch:0:1} = v ]; then
-      latest=$(curl -s "https://api.github.com/repos/arakasi72/rtinst/releases/latest" | awk -F '"' '/tag_name/{print $4}')
+      latest=$(basename "$(git ls-remote --tags $repo | grep -o 'refs/tags/v.*' | sort -V | tail -1)")
+      [ -z "$latest" ] && latest=master
       if [ $branch != $latest ]; then
         echo "Updating from $branch to $latest"
         branch=$latest

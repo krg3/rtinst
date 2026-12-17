@@ -113,8 +113,8 @@ while [[ $no_match -eq 1 ]]
       do
        base_user=$i
        base_home=$(eval echo "~$base_user")
-       base_low=$(grep "port_range" $base_home/.rtorrent.rc | sed 's/[^0-9-]*//g' | cut -d- -f1)
-       base_high=$(grep "port_range" $base_home/.rtorrent.rc | sed 's/[^0-9-]*//g' | cut -d- -f2)
+       base_low=$(grep "port[_.]range" $base_home/.rtorrent.rc | sed 's/[^0-9-]*//g' | cut -d- -f1)
+       base_high=$(grep "port[_.]range" $base_home/.rtorrent.rc | sed 's/[^0-9-]*//g' | cut -d- -f2)
        if [[ $low_count -gt $base_high ]]; then
          no_match=0
          higher=0
@@ -135,8 +135,8 @@ while [[ $no_match -eq 1 ]]
            fi
 
            if [[ $base_user != $compare_user ]]; then
-             compare_low=$(grep "port_range" $compare_home/.rtorrent.rc | sed 's/[^0-9-]*//g' | cut -d- -f1)
-             compare_high=$(grep "port_range" $compare_home/.rtorrent.rc | sed 's/[^0-9-]*//g' | cut -d- -f2)
+             compare_low=$(grep "port[_.]range" $compare_home/.rtorrent.rc | sed 's/[^0-9-]*//g' | cut -d- -f1)
+             compare_high=$(grep "port[_.]range" $compare_home/.rtorrent.rc | sed 's/[^0-9-]*//g' | cut -d- -f2)
 
              if [[ $higher -eq 0 ]]; then
                if [[ $base_low -gt $compare_high ]]; then
@@ -336,6 +336,7 @@ sed -i "s/<user name>/$user/g" $home/.rtorrent.rc
 sed -i "s/port_range = 51001-51250/port_range = $newrange/g" $home/.rtorrent.rc
 sed -i "s/network\.port_range\.set = 51001-51250/network\.port_range\.set = $newrange/g" $home/.rtorrent.rc
 sed -i "s/network\.scgi\.open_port = 127\.0\.0\.1:5000/network\.scgi\.open_port = 127\.0\.0\.1:$newscgi/g" $home/.rtorrent.rc
+rtfixrc $home/.rtorrent.rc
 
 echo "<?php" > /var/www/rutorrent/conf/users/$user/config.php
 echo >> /var/www/rutorrent/conf/users/$user/config.php

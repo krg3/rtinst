@@ -84,6 +84,7 @@ if [ -d /var/www/rutorrent/conf/users ]; then
   user_list=*
   for user in $user_list; do
     if [ ! "$user" = '*' ]; then
+      [ -f "$(eval echo "~$user")/.rtorrent.rc" ] && rtfixrc "$(eval echo "~$user")/.rtorrent.rc"
       echo "Restarting rtorrent for $user"
       su $user -c 'rt restart >> /dev/null 2>&1'
     fi
@@ -92,13 +93,53 @@ if [ -d /var/www/rutorrent/conf/users ]; then
 fi
 }
 
-# Debian 13 packages the same libtorrent/rtorrent versions we would compile, built with xmlrpc support
+# build a current release on Debian 13, its compiler is new enough and the older releases have known security issues
+# to change version update the version number and the checksums, which are shown on the github release page
+trixie_vers='0.16.29'
+trixie_libsum='6e920be2d548d1b4a57221566d7297c656812f1ffade38f0e633d05a3fc12583'
+trixie_rtsum='baaa11030634bae737659f0ba55b62cba19e9cb3da48654b45eb295e14ea5d51'
+
+build_fail() {
+echo "Installation of rtorrent failed: $1"
+[ "$logfile" = "/dev/null" ] || echo "See $logfile for details"
+exit 1
+}
+
+# arguments: name checksum [configure options]
+build_release() {
+local name=$1
+local checksum=$2
+shift 2
+echo "Installing $name-$trixie_vers" | tee -a $logfile
+curl -fsSL -o $name-$trixie_vers.tar.gz https://github.com/rakshasa/rtorrent/releases/download/v$trixie_vers/$name-$trixie_vers.tar.gz || build_fail "could not download $name"
+echo "$checksum  $name-$trixie_vers.tar.gz" | sha256sum -c - >> $logfile 2>&1 || build_fail "checksum of $name does not match"
+tar -xzf $name-$trixie_vers.tar.gz || build_fail "could not extract $name"
+cd $name-$trixie_vers
+./configure --prefix=/usr/local "$@" >> $logfile 2>&1 || build_fail "could not configure $name"
+make -j$jobs >> $logfile 2>&1 || build_fail "could not compile $name"
+make install >> $logfile 2>&1 || build_fail "could not install $name"
+ldconfig
+cd ..
+}
+
 if [ "$relno" = "13" ] && [ ! -z "$passed_rtvers" ]; then
-  echo "Installing rtorrent from the $osname repository" | tee -a $logfile
-  if ! DEBIAN_FRONTEND=noninteractive apt-get -yq install rtorrent >> $logfile 2>&1 || ! installed rtorrent; then
-    echo "Problem installing the rtorrent package"
-    exit 1
-  fi
+  [ -z "$home" ] && home=$HOME
+
+  DEBIAN_FRONTEND=noninteractive apt-get -yq install build-essential pkg-config curl libcurl4-openssl-dev libssl-dev zlib1g-dev libncurses-dev >> $logfile 2>&1 || build_fail "could not install the packages needed to compile"
+
+  # the compiler needs up to 1GB of memory for each job
+  jobs=$(( $(awk '/MemTotal/{print $2}' /proc/meminfo) / 1000000 ))
+  [ $jobs -gt $(nproc) ] && jobs=$(nproc)
+  [ $jobs -lt 1 ] && jobs=1
+
+  mkdir -p $home/source && cd $home/source || build_fail "could not create $home/source"
+  rm -rf xmlrpc libtorrent* rtorrent*
+  export PKG_CONFIG_PATH=/usr/local/lib/pkgconfig
+  build_release libtorrent $trixie_libsum
+  build_release rtorrent $trixie_rtsum --with-xmlrpc-tinyxml2
+
+  hash -r
+  rtorrent -h | grep -q "version $trixie_vers" || build_fail "rtorrent $trixie_vers does not run"
   restart_users
   exit 0
 fi

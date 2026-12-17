@@ -1,0 +1,23 @@
+#!/bin/bash
+
+# Updates commands in an .rtorrent.rc file that were renamed or removed in rtorrent 0.16
+# Does nothing if an older version of rtorrent is installed
+# usage: rtfixrc <path to .rtorrent.rc>
+
+PATH=/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin:/bin:/sbin
+rcfile=$1
+
+if [ ! -f "$rcfile" ]; then
+  echo "usage: rtfixrc <path to .rtorrent.rc>"
+  exit 1
+fi
+
+rt_current=$(rtorrent -h 2>/dev/null | grep -om 1 "[0-9]\{1,2\}\.[0-9]\{1,2\}\.[0-9]\{1,2\}")
+
+if [ -z "$rt_current" ] || [ "$(printf '%s\n' 0.16.0 $rt_current | sort -V | head -1)" != "0.16.0" ]; then
+  exit 0
+fi
+
+sed -i -e 's/^\(\s*\)network\.port_range\.set/\1network.listen.port.range.set/' \
+  -e 's/^\(\s*\)network\.port_random\.set/\1network.listen.port.random.set/' \
+  -e 's/^\(\s*\)\(network\.http\.max_open\.set\|network\.max_open_files\.set\)/\1#\2/' "$rcfile"

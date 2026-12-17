@@ -2,13 +2,15 @@
 
 ### Note: Now installs Lets Encrypt SSL certificates
 
+This is a fork of [arakasi72/rtinst](https://github.com/arakasi72/rtinst) with support for Debian 13. The guides linked below are from the original project.
+
 #### 30 Second Guide
 
 Ubuntu and Debian Seedbox Installation
 
 Download and run setup (if logged in directly as root, do not need to use sudo)
 
-	sudo bash -c "$(wget --no-check-certificate -qO - https://raw.githubusercontent.com/arakasi72/rtinst/master/rtsetup)"
+	sudo bash -c "$(wget --no-check-certificate -qO - https://raw.githubusercontent.com/krg3/rtinst/master/rtsetup)"
 
 and then to run the main script, ([check the options you can use](https://github.com/arakasi72/rtinst/wiki/Guide#21-main-script-options)):
 
@@ -32,6 +34,7 @@ Current release has been tested with clean installs of:
 	Ubuntu 20
 	Debian 9 "Stretch"
 	Debian 10 "Buster"
+	Debian 13 "Trixie"
 
 Services that will be installed and configured are
 

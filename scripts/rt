@@ -85,7 +85,9 @@ while ! (service_running)
   done
 
 echo
-return 0
+# check it has not exited straight away, e.g. because of an error in the config file
+sleep 2
+service_running
 }
 
 # function that stops service
