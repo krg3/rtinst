@@ -18,10 +18,19 @@ fi
 
 if [ $(dpkg-query -W -f='${Status}' webmin 2>/dev/null | grep -c "ok installed") -eq 0 ]; then
   echo "Installing Webmin"
-  echo "deb http://download.webmin.com/download/repository sarge contrib" > /etc/apt/sources.list.d/webmin.list
-  wget -qO - http://www.webmin.com/jcameron-key.asc | apt-key add -
+  mkdir -p /usr/share/keyrings
+  if ! wget -qO /usr/share/keyrings/webmin-developers.asc https://download.webmin.com/developers-key.asc; then
+    echo "Unable to download the webmin signing key"
+    exit 1
+  fi
+  chmod 644 /usr/share/keyrings/webmin-developers.asc
+  echo "deb [signed-by=/usr/share/keyrings/webmin-developers.asc] https://download.webmin.com/download/newkey/repository stable contrib" > /etc/apt/sources.list.d/webmin.list
   aptitude -q=5 update
   aptitude -q=5 -y install webmin
+  if [ ! -f /etc/webmin/config ]; then
+    echo "Webmin installation failed"
+    exit 1
+  fi
 else
   echo 'Webmin is already installed'
 fi

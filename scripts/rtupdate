@@ -76,6 +76,33 @@ if [ "$(id -u)" != "0" ]; then
   exit 1
 fi
 
+restart_users() {
+local user_list
+local user
+if [ -d /var/www/rutorrent/conf/users ]; then
+  cd /var/www/rutorrent/conf/users
+  user_list=*
+  for user in $user_list; do
+    if [ ! "$user" = '*' ]; then
+      echo "Restarting rtorrent for $user"
+      su $user -c 'rt restart >> /dev/null 2>&1'
+    fi
+  done
+  echo
+fi
+}
+
+# Debian 13 packages the same libtorrent/rtorrent versions we would compile, built with xmlrpc support
+if [ "$relno" = "13" ] && [ ! -z "$passed_rtvers" ]; then
+  echo "Installing rtorrent from the $osname repository" | tee -a $logfile
+  if ! DEBIAN_FRONTEND=noninteractive apt-get -yq install rtorrent >> $logfile 2>&1 || ! installed rtorrent; then
+    echo "Problem installing the rtorrent package"
+    exit 1
+  fi
+  restart_users
+  exit 0
+fi
+
 # Check the libtorrent/rtorrent and xmlrpc sites are available
 xmlrpc_repo=0
 rt_repo=0
@@ -186,14 +213,4 @@ make -s install >> $logfile 2>&1
 ldconfig >> $logfile 2>&1
 
 
-if [ -d /var/www/rutorrent/conf/users ]; then
-  cd /var/www/rutorrent/conf/users
-  user_list=*
-  for user in $user_list; do
-    if [ ! "$user" = '*' ]; then
-      echo "Restarting rtorrent for $user"
-      su $user -c 'rt restart >> /dev/null 2>&1'
-    fi
-  done
-  echo
-fi
+restart_users

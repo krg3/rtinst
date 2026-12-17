@@ -255,6 +255,13 @@ if [ "$relno" = "22" ] || [ "$(lsb_release -sr)" = "22.04" ]; then
   libcver=libcurl4
 fi
 
+# Debian 13 "Trixie" (and Raspbian 13)
+if [ "$relno" = "13" ]; then
+  phpver=php8.4
+  phploc=/etc/php/8.4
+  libcver=libcurl4t64
+fi
+
 serveripa=$(ip route get 8.8.8.8 | awk 'NR==1 {print $7}')
 serveripb=$(wget -qO- --timeout=3 ipecho.net/plain)
 serveripc=$(wget -qO- --timeout=3 ipinfo.io/ip)
@@ -294,6 +301,17 @@ rudevflag=1
 rurelease=master
 passfile='/etc/nginx/.htpasswd'
 package_list="sudo nano autoconf build-essential ca-certificates comerr-dev curl dtach htop irssi libcppunit-dev $libcver libncurses5-dev libterm-readline-gnu-perl libsigc++-2.0-dev libperl-dev libtool libxml2-dev ncurses-base ncurses-term ntp patch pkg-config $phpver-fpm $phpver $phpver-cli $phpver-dev $phpver-curl php-geoip $phpver-xmlrpc $phpver-xml $phpver-zip screen subversion texinfo unzip zlib1g-dev libcurl4-openssl-dev mediainfo software-properties-common $phpver-json nginx-full apache2-utils git libarchive-zip-perl libnet-ssleay-perl libhtml-parser-perl libxml-libxml-perl libjson-perl libjson-xs-perl libxml-libxslt-perl libjson-rpc-perl libarchive-zip-perl"
+
+# Packages renamed or dropped in Debian 13:
+# libncurses5-dev is now libncurses-dev, json is built in to php, time sync is handled by systemd-timesyncd,
+# php-geoip and software-properties-common no longer exist
+if [ "$relno" = "13" ]; then
+  for old_package in libncurses5-dev ntp php-geoip software-properties-common $phpver-json; do
+    package_list=$(echo " $package_list " | sed "s/ $old_package / /")
+  done
+  package_list="$package_list libncurses-dev cron $phpver-sqlite3"
+fi
+
 Install_list=""
 unixpass=""
 passflag=0
@@ -321,6 +339,11 @@ else
  echo "Your system does not appear to be supported"
  echo "Check https://github.com/arakasi72/rtinst/wiki/Installing-on-Older-OS to see if it is supported by an earlier rtinst release"
  exit
+fi
+
+if [ -z "$phpver" ]; then
+  echo "$fullrel is not supported, no PHP version is defined for it in rtinst"
+  exit 1
 fi
 
 # get options
@@ -355,12 +378,13 @@ fi
 os_repo=0
 major_repo=0
 
-sed  -i "s/\/debian\s/\/debian\/ /g" /etc/apt/sources.list
+# newer releases may only have deb822 files in /etc/apt/sources.list.d
+[ -f /etc/apt/sources.list ] && sed  -i "s/\/debian\s/\/debian\/ /g" /etc/apt/sources.list
 
 echo
 echo "Checking the web sites we will need are accessible"
 echo  "Checking $osname mirrors"
-for i in $(cat /etc/apt/sources.list | grep "^deb http" | cut -d' ' -f2 | uniq ); do
+for i in $(cat /etc/apt/sources.list 2>/dev/null | grep "^deb http" | cut -d' ' -f2 | uniq ); do
   echo -n $i": "
   check_url $i && echo "OK" || { echo "FAIL"; os_repo=1; }
 done
@@ -598,7 +622,7 @@ if ! [ $? = 0 ]; then
   echo "Problem installing packages. Check log and rerun once it is resolved" && exit
 fi
 
-if [[ $phpver =~ php7.[0-9] ]]; then
+if [[ $phpver =~ php[78]\.[0-9] ]]; then
   aptitude -q=5 -y install $phpver-mbstring >> $logfile 2>&1
 fi
 
@@ -698,6 +722,12 @@ if ! [ -z "$allowlist" ]; then
   sed -i "/$allowlist/ d" /etc/ssh/sshd_config
 fi
 grep "AllowGroups sudo sshuser" /etc/ssh/sshd_config > /dev/null || echo "AllowGroups sudo sshuser" >> /etc/ssh/sshd_config
+
+# if systemd socket activation is in use the socket sets the port and sshd_config is ignored, so switch to the service
+if systemctl is-active --quiet ssh.socket || systemctl is-enabled --quiet ssh.socket 2>/dev/null; then
+  systemctl disable --now ssh.socket >> $logfile 2>&1
+  systemctl enable ssh.service >> $logfile 2>&1
+fi
 
 service ssh restart 1>> $logfile
 sshport=$(grep 'Port ' /etc/ssh/sshd_config | sed 's/[^0-9]*//g')
@@ -900,8 +930,7 @@ mv $(tar -tzf $rurelease.tar.gz | head -1) rutorrent
 rm $rurelease.tar.gz
 
 echo "Configuring Rutorrent" | tee -a $logfile
-rm rutorrent/conf/config.php
-cp -f /etc/rtinst/conf/ru.config /var/www/rutorrent/conf/config.php
+# the config.php shipped with rutorrent is used as is, user settings are in conf/users/<user>/config.php
 mkdir -p /var/www/rutorrent/conf/users/$user/plugins
 
 echo "<?php" > /var/www/rutorrent/conf/users/$user/config.php
@@ -941,6 +970,8 @@ mkdir -p $home/.autodl
 
 cd /var/www/rutorrent/plugins
 git clone -q https://github.com/autodl-community/autodl-rutorrent.git autodl-irssi | tee -a $home/rtinst.info
+# the plugin is no longer maintained and needs changes to work with rutorrent 5
+git -C autodl-irssi apply /etc/rtinst/conf/autodl-rutorrent.patch || echo "Could not patch autodl-irssi plugin, it may not work" | tee -a $logfile
 
 mkdir /var/www/rutorrent/conf/users/$user/plugins/autodl-irssi
 

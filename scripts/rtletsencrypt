@@ -56,32 +56,42 @@ if [ -z $serverdn ]; then
   exit 1
 fi
 
-# Remove apt version of Certbot if installed
-if [ $(dpkg-query -W -f='${Status}' "certbot" 2>/dev/null | grep -c "ok installed") = 1 ]; then
-  echo "Removing apt version of Certbot"
-  aptitude -q=5 -y remove certbot python*-certbot-nginx >> $logfile 2>&1
-fi
-
-# Install Snapd service
-aptitude -q=5 -y install snapd >> $logfile 2>&1
-# Install the core snap in order to get the latest snapd for Debian
-if [ $osname = "Debian" ]; then snap install core >> $logfile 2>&1; snap refresh core; fi
-
-# Installing Certbot
-if [ $(snap list | grep -c "certbot") = 0 ]; then
+if [ "$releasename" = "trixie" ]; then
+  # Debian 13 has a current certbot, and the snap version cannot be used in most containers
   echo "Installing certbot"
-  snap install --classic certbot >> $logfile 2>&1
+  DEBIAN_FRONTEND=noninteractive apt-get -yq install certbot python3-certbot-nginx >> $logfile 2>&1
+  if ! hash certbot 2>/dev/null; then
+    echo "Install Failed"
+    exit 1
+  fi
 else
-  echo "certbot already installed"
-fi
+  # Remove apt version of Certbot if installed
+  if [ $(dpkg-query -W -f='${Status}' "certbot" 2>/dev/null | grep -c "ok installed") = 1 ]; then
+    echo "Removing apt version of Certbot"
+    aptitude -q=5 -y remove certbot python*-certbot-nginx >> $logfile 2>&1
+  fi
 
-if [ $(snap list | grep -c "certbot") = 0 ]; then
-  echo "Install Failed"
-  exit 1
-fi
+  # Install Snapd service
+  aptitude -q=5 -y install snapd >> $logfile 2>&1
+  # Install the core snap in order to get the latest snapd for Debian
+  if [ $osname = "Debian" ]; then snap install core >> $logfile 2>&1; snap refresh core; fi
 
-#Prepare certbot command
-ln -sf /snap/bin/certbot /usr/bin/certbot
+  # Installing Certbot
+  if [ $(snap list | grep -c "certbot") = 0 ]; then
+    echo "Installing certbot"
+    snap install --classic certbot >> $logfile 2>&1
+  else
+    echo "certbot already installed"
+  fi
+
+  if [ $(snap list | grep -c "certbot") = 0 ]; then
+    echo "Install Failed"
+    exit 1
+  fi
+
+  #Prepare certbot command
+  ln -sf /snap/bin/certbot /usr/bin/certbot
+fi
 
 #Generating Certificates
 certbot -q --nginx --register-unsafely-without-email --agree-tos certonly -d $serverdn >> $logfile 2>&1

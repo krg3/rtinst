@@ -160,9 +160,19 @@ if [ $ruflag = 0 ]; then
   rm $rurelease.tar.gz
 
   git clone -q https://github.com/autodl-community/autodl-rutorrent.git /var/www/rutorrent/plugins/autodl-irssi
+  # the plugin is no longer maintained and needs changes to work with rutorrent 5
+  git -C /var/www/rutorrent/plugins/autodl-irssi apply /etc/rtinst/conf/autodl-rutorrent.patch || echo "Could not patch autodl-irssi plugin, it may not work"
 
+  mv /var/www/rutorrent/conf/config.php /var/www/rutorrent/config.php.new
   rm -r /var/www/rutorrent/conf  >> /dev/null 2>&1
   cp -r $HOME/rutorrent_old/conf /var/www/rutorrent/conf  >> /dev/null 2>&1
+  # a config.php using the old constants does not work with current rutorrent, replace it with the new one
+  if grep -q "define('HTTP_TIME_OUT'" /var/www/rutorrent/conf/config.php && ! grep -q "define('HTTP_TIME_OUT'" /var/www/rutorrent/config.php.new; then
+    echo "conf/config.php is in an outdated format and has been replaced, the old one is in $HOME/rutorrent_old/conf"
+    mv -f /var/www/rutorrent/config.php.new /var/www/rutorrent/conf/config.php
+  else
+    rm -f /var/www/rutorrent/config.php.new
+  fi
   rm -r /var/www/rutorrent/share >> /dev/null 2>&1
   cp -r $HOME/rutorrent_old/share /var/www/rutorrent/share >> /dev/null 2>&1
   echo "Setting permissions, Starting services"

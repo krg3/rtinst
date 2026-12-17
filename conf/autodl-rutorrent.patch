@@ -1,0 +1,453 @@
+diff --git a/css/rutorrent5.css b/css/rutorrent5.css
+new file mode 100644
+index 0000000..5048e66
+--- /dev/null
++++ b/css/rutorrent5.css
+@@ -0,0 +1,12 @@
++/* layout fixes for rutorrent 5, which no longer styles plain .tabbar lists and makes dialog inputs full width */
++#autodl-filters, #autodl-prefs, #autodl-preferences, #autodl-trackers, #autodl-servers, #autodl-ircsrvs, #autodl-multiselect { height: auto; display: flow-root; padding-bottom: 40px; }
++#autodl-filters { width: 720px; }
++#autodl-prefs { width: 560px; }
++#autodl-filters-right { overflow: auto; }
++#autodl-filters .tabbar, #autodl-preferences .tabbar, #autodl-prefs .tabbar { display: flex; flex-wrap: wrap; list-style: none; margin: 5px 2px; padding: 0; border-bottom: 1px solid #b3b3b3; }
++#autodl-filters .tabbar li a, #autodl-preferences .tabbar li a, #autodl-prefs .tabbar li a { display: block; padding: 3px 8px; cursor: pointer; text-decoration: none; color: inherit; }
++#autodl-filters .tabbar li.selected a, #autodl-preferences .tabbar li.selected a, #autodl-prefs .tabbar li.selected a { font-weight: bold; border-bottom: 2px solid #ffc73c; }
++#autodl-filters input, #autodl-filters select, #autodl-preferences input, #autodl-preferences select, #autodl-prefs input, #autodl-prefs select, #autodl-trackers input, #autodl-servers input, #autodl-ircsrvs input, #autodl-ircsrvs select { max-width: 100%; display: inline-block; }
++#autodl-filters input[type=text], #autodl-preferences input[type=text], #autodl-prefs input[type=text], #autodl-trackers input[type=text], #autodl-servers input[type=text], #autodl-ircsrvs input[type=text] { flex: none; }
++#autodl-filters select, #autodl-preferences select, #autodl-prefs select, #autodl-ircsrvs select, #autodl-filters input.textbox-5 { width: auto; }
++#autodl-filters input.textbox-5, #autodl-preferences input.textbox-5 { width: 5em; }
+diff --git a/getConf.php b/getConf.php
+index aba516f..e4027e9 100644
+--- a/getConf.php
++++ b/getConf.php
+@@ -31,11 +31,11 @@ try {
+ 	$autodlPort = $config['gui-server-port'];
+ 	$autodlPassword = $config['gui-server-password'];
+ } catch (Exception $e) {
+-	eval(getPluginConf('autodl-irssi'));
++	eval(FileUtil::getPluginConf('autodl-irssi'));
+ }
+ 
+ function attemptZeroConfig() {
+-	if (!isLocalMode()) {
++	if (!User::isLocalMode()) {
+ 		throw new Exception('Zeroconfig is not available for remote connections');
+ 	}
+ 
+diff --git a/init.js b/init.js
+index 92cd031..60949fc 100644
+--- a/init.js
++++ b/init.js
+@@ -92,6 +92,7 @@ function()
+ 	var this_ = this;
+ 
+ 	this.loadCSS("css/" + this.getThemeName() + ".min");
++	this.loadCSS("css/rutorrent5");
+ 
+ 	// Note: These files aren't necessarily loaded in order! They must not rely on other JS files.
+ 	this.loadJavaScriptFiles(
+diff --git a/js/AutodlIrssiTab.js b/js/AutodlIrssiTab.js
+index b761851..5dce3f3 100644
+--- a/js/AutodlIrssiTab.js
++++ b/js/AutodlIrssiTab.js
+@@ -74,10 +74,10 @@ function AutodlIrssiTab(dialogManager, plugin)
+ 	this.pluginUrl = plugin.path;
+ 
+ 	// For the Restore button
+-	$(document.body).append($('<iframe name="autodl-restore-iframe" />').css("visibility", "hidden").width(0).height(0));
++	$(document.body).append($('<iframe name="autodl-restore-iframe"></iframe>').css("visibility", "hidden").width(0).height(0));
+ 
+ 	// For the Backup button
+-	var backupIframe = $('<iframe name="autodl-backup-iframe" />').css("visibility", "hidden").width(0).height(0);
++	var backupIframe = $('<iframe name="autodl-backup-iframe"></iframe>').css("visibility", "hidden").width(0).height(0);
+ 	$(document.body).append(backupIframe);
+ 
+ 	plugin.attachPageToTabs($(
+@@ -97,7 +97,7 @@ function AutodlIrssiTab(dialogManager, plugin)
+ 			'</div>' +
+ 			'<div id="autodl-irssi-log" class="autodl-fg-default autodl-bg-default">' +
+ 				'<table>' +
+-					'<tbody id="autodl-log-tbody"/>' +
++					'<tbody id="autodl-log-tbody"></tbody>' +
+ 				'</table>' +
+ 			'</div>' +
+ 		'</div>'
+@@ -431,7 +431,7 @@ function(time)
+ AutodlIrssiTab.prototype._addLine =
+ function(time, line)
+ {
+-	var lineElem = $('<div class="autodl-line"/>');
++	var lineElem = $('<div class="autodl-line"></div>');
+ 	var infos = getMircColorInfo(line);
+ 	for (var i = 0; i < infos.length; i++)
+ 	{
+@@ -443,7 +443,7 @@ function(time, line)
+ 			if (j !== 0)
+ 				lineElem.append($("<br/>"));
+ 
+-			var elem = $('<span/>').text(lines[j]);
++			var elem = $('<span></span>').text(lines[j]);
+ 			lineElem.append(elem);
+ 			if (info.bold)
+ 				elem.addClass("autodl-bold");
+@@ -466,10 +466,10 @@ function(time, line)
+ 		}
+ 	}
+ 
+-	var tr = $('<tr/>').attr("title", time.toLocaleString())
+-			.append($('<td class="autodl-line-time"/>').text(this._getTimeString(time)))
+-			.append($('<td class="autodl-line-sep"/>').text("-!-"))
+-			.append($('<td class="autodl-line-text"/>').append(lineElem));
++	var tr = $('<tr></tr>').attr("title", time.toLocaleString())
++			.append($('<td class="autodl-line-time"></td>').text(this._getTimeString(time)))
++			.append($('<td class="autodl-line-sep"></td>').text("-!-"))
++			.append($('<td class="autodl-line-text"></td>').append(lineElem));
+ 
+ 	var tbody = $("#autodl-log-tbody");
+ 	tbody.append(tr);
+diff --git a/js/DialogUtils.js b/js/DialogUtils.js
+index 1914381..20de8fa 100644
+--- a/js/DialogUtils.js
++++ b/js/DialogUtils.js
+@@ -254,7 +254,7 @@ function()
+ DropDownBox.prototype.add =
+ function(value, text)
+ {
+-	$(this.selectElem).append($('<option />').text(text));
++	$(this.selectElem).append($('<option ></option>').text(text));
+ 	this.options.push(value);
+ }
+ 
+diff --git a/js/Filters.js b/js/Filters.js
+index ed7a410..0635c58 100644
+--- a/js/Filters.js
++++ b/js/Filters.js
+@@ -351,7 +351,7 @@ function(multiSelectDlgBox, okHandler)
+ 	theDialogManager.make("autodl-filters", theUILang.autodlFilters,
+ 		'<div id="autodl-filters">' +
+ 			'<div id="autodl-filters-left">' +
+-				'<div id="autodl-filters-list" />' +
++				'<div id="autodl-filters-list"></div>' +
+ 				'<div id="autodl-filters-list-buttons" align="center">' +
+ 					'<div>' +
+ 						'<input type="button" class="Button autodl-filters-button" id="autodl-filters-new-button" value="' + theUILang.autodlNew + '" />' +
+@@ -420,7 +420,7 @@ function(multiSelectDlgBox, okHandler)
+ 										'<label for="autodl-filters-max-downloads">' + theUILang.autodlMaxDownloads + '</label>' +
+ 										'<input type="text" class="textbox-5" id="autodl-filters-max-downloads" title="' + theUILang.autodlMaxDownloadsTitle + '" />' +
+ 										'<label for="autodl-filters-max-downloads-per">' + theUILang.autodlMaxDownloads2 + '</label>' +
+-										'<select id="autodl-filters-max-downloads-per" />' +
++										'<select id="autodl-filters-max-downloads-per"></select>' +
+ 										'<label for="autodl-filters-max-downloads-per">' + theUILang.autodlMaxDownloads3 + '</label>' +
+ 									'</td>' +
+ 								'</tr>' +
+@@ -474,7 +474,7 @@ function(multiSelectDlgBox, okHandler)
+ 							'<tr>' +
+ 								'<td>' +
+ 									'<label for="autodl-filters-scene">' + theUILang.autodlScene + '</label>' +
+-									'<select id="autodl-filters-scene" />' +
++									'<select id="autodl-filters-scene"></select>' +
+ 									'<label for="autodl-filters-origins">' + theUILang.autodlOrigins + '</label>' +
+ 									'<input type="text" class="textbox-16" id="autodl-filters-origins" title="' + theUILang.autodlTitle60 + '"placeholder="' + theUILang.autodlHint35 + '"/>' +
+ 								'</td>' +
+@@ -482,7 +482,7 @@ function(multiSelectDlgBox, okHandler)
+ 							'<tr>' +
+ 								'<td>' +
+ 									'<label for="autodl-filters-freeleech">' + theUILang.autodlFreeleech + '</label>' +
+-									'<select id="autodl-filters-freeleech" />' +
++									'<select id="autodl-filters-freeleech"></select>' +
+ 									'<label for="autodl-filters-feeleech-percents">' + theUILang.autodlFreeleechPercents + '</label>' +
+ 									'<input type="text" class="textbox-16" id="autodl-filters-freeleech-percents" title="' + theUILang.autodlTitle58 + '" placeholder="' + theUILang.autodlHint33 + '"/>' +
+ 								'</td>' +
+@@ -584,13 +584,13 @@ function(multiSelectDlgBox, okHandler)
+ 							'<tr>' +
+ 								'<td>' +
+ 									'<label for="autodl-filters-cue">Cue</label>' +
+-									'<select id="autodl-filters-cue" />' +
++									'<select id="autodl-filters-cue"></select>' +
+ 								'</td>' +
+ 							'</tr>' +
+ 							'<tr>' +
+ 								'<td>' +
+ 									'<label for="autodl-filters-log">Log</label>' +
+-									'<select id="autodl-filters-log" />' +
++									'<select id="autodl-filters-log"></select>' +
+ 									'<label for="autodl-filters-log-scores">' + theUILang.autodlLogScores + '</label>' +
+ 									'<input type="text" class="textbox-16" id="autodl-filters-log-scores" title="' + theUILang.autodlTitle59 + '" placeholder="' + theUILang.autodlHint34 + '"/>' +
+ 								'</td>' +
+@@ -620,20 +620,20 @@ function(multiSelectDlgBox, okHandler)
+ 									'<td><label for="autodl-filters-tags">' + theUILang.autodlTags + '</label></td>' +
+ 									'<td>' +
+ 										'<input type="text" class="textbox-16" id="autodl-filters-tags" title="' + theUILang.autodlTitle19 + '" placeholder="' + theUILang.autodlHint25 + '"/>' +
+-										'<select id="autodl-filters-tags-any" />' +
++										'<select id="autodl-filters-tags-any"></select>' +
+ 									'</td>' +
+ 								'</tr>' +
+ 								'<tr>' +
+ 									'<td><label for="autodl-filters-except-tags">' + theUILang.autodlExceptTags + '</label></td>' +
+ 									'<td>' +
+ 										'<input type="text" class="textbox-16" id="autodl-filters-except-tags" title="' + theUILang.autodlTitle57 + '" placeholder="' + theUILang.autodlHint25 + '"/>' +
+-										'<select id="autodl-filters-except-tags-any" />' +
++										'<select id="autodl-filters-except-tags-any"></select>' +
+ 									'</td>' +
+ 								'</tr>' +
+ 							'</tbody>' +
+ 						'</table>' +
+ 					'</div>' +
+-					'<div id="autodl-filters-contents-upload"/>' +
++					'<div id="autodl-filters-contents-upload"></div>' +
+ 					'<div id="autodl-filters-contents-wol">' +
+ 						'<p>' +
+ 							theUILang.autodlWolDesc +
+@@ -871,7 +871,7 @@ function(section)
+ 		idNum: this.nextId
+ 	};
+ 	obj.checkboxElem = $('<input type="checkbox" />')[0];
+-	obj.labelElem = $('<label />').text(this._fixFilterName(section.name))[0];
++	obj.labelElem = $('<label ></label>').text(this._fixFilterName(section.name))[0];
+ 
+ 	if (section.getOption("enabled", "true", "bool").getValue())
+ 		$(obj.checkboxElem).attr("checked", "checked");
+diff --git a/js/IrcServers.js b/js/IrcServers.js
+index 6e28e8f..ea6c2a8 100644
+--- a/js/IrcServers.js
++++ b/js/IrcServers.js
+@@ -32,7 +32,7 @@ function(multiSelectDlgBox, okHandler)
+ 	theDialogManager.make("autodl-ircsrvs", theUILang.autodlIrcServers,
+ 		'<div id="autodl-ircsrvs">' +
+ 			'<div id="autodl-ircsrvs-left">' +
+-				'<div id="autodl-ircsrvs-list" />' +
++				'<div id="autodl-ircsrvs-list"></div>' +
+ 				'<div id="autodl-ircsrvs-list-buttons" align="center">' +
+ 					'<div>' +
+ 						'<input type="button" class="Button" id="autodl-ircsrvs-new-button" value="' + theUILang.autodlNew + '" />' +
+@@ -72,7 +72,7 @@ function(multiSelectDlgBox, okHandler)
+ 				'<fieldset id="autodl-ircsrvs-channels-fieldset">' +
+ 					'<legend>' + theUILang.autodlIrcsrvs17 + '</legend>' +
+ 					'<div>' +
+-						'<select id="autodl-ircsrvs-channels"/>' +
++						'<select id="autodl-ircsrvs-channels"></select>' +
+ 						'<input type="button" class="Button" id="autodl-ircsrvs-new-channel-button" value="' + theUILang.autodlNew + '" />' +
+ 						'<input type="button" class="Button" id="autodl-ircsrvs-remove-channel-button" value="' + theUILang.autodlRemove + '" />' +
+ 					'</div>' +
+@@ -254,7 +254,7 @@ function(serverInfo)
+ 		serverInfo: serverInfo
+ 	};
+ 	obj.checkboxElem = $('<input type="checkbox" />')[0];
+-	obj.labelElem = $('<label />').text(this._fixName(serverInfo.serverSection.name))[0];
++	obj.labelElem = $('<label ></label>').text(this._fixName(serverInfo.serverSection.name))[0];
+ 
+ 	if (serverInfo.serverSection.getOption("enabled", "true", "bool").getValue())
+ 		$(obj.checkboxElem).attr("checked", "checked");
+diff --git a/js/ListBox.js b/js/ListBox.js
+index f9d8f73..1c94e0a 100644
+--- a/js/ListBox.js
++++ b/js/ListBox.js
+@@ -55,7 +55,7 @@ function(elem, data)
+ {
+ 	var obj =
+ 	{
+-		elem: $('<div class="autodl-listbox-item" />').append(elem)[0],
++		elem: $('<div class="autodl-listbox-item"></div>').append(elem)[0],
+ 		data: data
+ 	};
+ 	this.rows.push(obj);
+diff --git a/js/MultiSelect.js b/js/MultiSelect.js
+index 4aee745..7b1669c 100644
+--- a/js/MultiSelect.js
++++ b/js/MultiSelect.js
+@@ -26,9 +26,9 @@ function MultiSelect()
+ {
+ 	theDialogManager.make("autodl-multiselect", theUILang.autodlSelect,
+ 		'<div id="autodl-multiselect">' +
+-			'<div id="autodl-multiselect-title" />' +
++			'<div id="autodl-multiselect-title"></div>' +
+ 			'<div id="autodl-multiselect-content">' +
+-				'<select multiple="multiple" id="autodl-multiselect-select" />' +
++				'<select multiple="multiple" id="autodl-multiselect-select"></select>' +
+ 			'</div>' +
+ 			'<div class="aright buttons-list dialog-buttons">' +
+ 				'<input type="button" id="autodl-multiselect-ok-button" value="' + theUILang.ok + '" class="OK Button" />' +
+@@ -103,7 +103,7 @@ function()
+ 
+ 	for (var i = 0; i < this.data.listboxData.length; i++)
+ 	{
+-		var option = $('<option />').text(this.data.listboxData[i].displayName);
++		var option = $('<option ></option>').text(this.data.listboxData[i].displayName);
+ 		if (isSelected(this.data.listboxData[i].validNames))
+ 			option.attr("selected", "selected");
+ 		$(this.selectElem).append(option);
+diff --git a/js/Preferences.js b/js/Preferences.js
+index 9c91091..b2b17e8 100644
+--- a/js/Preferences.js
++++ b/js/Preferences.js
+@@ -130,11 +130,11 @@ function(multiSelectDlgBox, okHandler)
+ 					'<div>' +
+ 						'<td>' +
+ 							'<label for="autodl-automatic-updates">' + theUILang.autodlAutomaticUpdates + '</label>' +
+-							'<select id="autodl-automatic-updates" />' +
++							'<select id="autodl-automatic-updates"></select>' +
+ 						'</td>' +
+ 					'</div>' +
+ 				'</div>' +
+-				'<div id="autodl-prefs-contents-upload"/>' +
++				'<div id="autodl-prefs-contents-upload"></div>' +
+ 				'<div id="autodl-prefs-contents-webui">' +
+ 					'<p>' + theUILang.autodlOnlyUtorrentWebui2 + '</p>' +
+ 					'<table>' +
+diff --git a/js/Servers.js b/js/Servers.js
+index 4c77e34..9e0b859 100644
+--- a/js/Servers.js
++++ b/js/Servers.js
+@@ -35,7 +35,7 @@ function(multiSelectDlgBox, okHandler)
+ 				'<p>' + theUILang.autodlCantEditHere + '</p>' +
+ 			'</div>' +
+ 			'<div id="autodl-servers-left">' +
+-				'<div id="autodl-servers-list" />' +
++				'<div id="autodl-servers-list"></div>' +
+ 			'</div>' +
+ 			'<div id="autodl-servers-right">' +
+ 				'<table>' +
+@@ -131,7 +131,7 @@ function(trackerInfos)
+ 				server: server,
+ 				trackerInfo: trackerInfo
+ 			};
+-			obj.labelElem = $('<label />').text(trackerInfo.longName)[0];
++			obj.labelElem = $('<label ></label>').text(trackerInfo.longName)[0];
+ 
+ 			this.trackerListBox.append(obj.labelElem, obj);
+ 		}
+diff --git a/js/Trackers.js b/js/Trackers.js
+index b117057..e7ed2c9 100644
+--- a/js/Trackers.js
++++ b/js/Trackers.js
+@@ -32,9 +32,9 @@ function(multiSelectDlgBox, okHandler)
+ 	theDialogManager.make("autodl-trackers", theUILang.autodlTrackers,
+ 		'<div id="autodl-trackers">' +
+ 			'<div id="autodl-trackers-left">' +
+-				'<div id="autodl-trackers-list" />' +
++				'<div id="autodl-trackers-list"></div>' +
+ 			'</div>' +
+-			'<div id="autodl-trackers-right" />' +
++			'<div id="autodl-trackers-right"></div>' +
+ 			'<div class="aright buttons-list dialog-buttons">' +
+ 				'<input type="button" id="autodl-trackers-ok-button" value="' + theUILang.ok + '" class="OK Button" />' +
+ 				'<input type="button" value="' + theUILang.Cancel + '" class="Cancel Button" />' +
+@@ -178,7 +178,7 @@ function()
+ 		};
+ 		var checkboxId = this._settingIdFromName(trackerInfo, "enabled");
+ 		obj.checkboxElem = $('<input type="checkbox" />').attr("id", checkboxId)[0];
+-		obj.labelElem = $('<label />').text(trackerInfo.longName)[0];
++		obj.labelElem = $('<label ></label>').text(trackerInfo.longName)[0];
+ 
+ 		this.trackerListBox.append($(obj.checkboxElem).add(obj.labelElem), obj);
+ 	}
+@@ -221,7 +221,7 @@ function(oldObj, newObj)
+ Trackers.prototype._createTrackerContent =
+ function(trackerInfo)
+ {
+-	var div = $("<div />").attr("id", this._id(trackerInfo));
++	var div = $("<div ></div>").attr("id", this._id(trackerInfo));
+ 
+ 	var settings = trackerInfo.settings;
+ 	var tbody = null;
+@@ -237,19 +237,19 @@ function(trackerInfo)
+ 
+ 		if (setting.type === "textbox" || setting.type === "integer")
+ 		{
+-			elem = $('<tr />').append($('<td />').append(elem[0]))
+-							.append($('<td />').append(elem[1]));
++			elem = $('<tr ></tr>').append($('<td ></td>').append(elem[0]))
++							.append($('<td ></td>').append(elem[1]));
+ 
+ 			if (tbody == null)
+ 			{
+-				tbody = $('<tbody />');
+-				div.append($('<br /><table />').append(tbody));
++				tbody = $('<tbody ></tbody>');
++				div.append($('<br /><table ></table>').append(tbody));
+ 			}
+ 			tbody.append(elem);
+ 		}
+ 		else
+ 		{
+-			elem = $('<div />').append(elem);
++			elem = $('<div ></div>').append(elem);
+ 			div.append(elem);
+ 		}
+ 	}
+@@ -267,12 +267,12 @@ function(setting, trackerInfo)
+ 	{
+ 	case "bool":
+ 		var checkbox = $('<input type="checkbox" />').attr("id", id).attr("title", tooltipText);
+-		var label = $('<label />').attr("for", id).text(setting.text).attr("title", tooltipText);
++		var label = $('<label ></label>').attr("for", id).text(setting.text).attr("title", tooltipText);
+ 		return checkbox.add(label);
+ 
+ 	case "textbox":
+ 	case "integer":
+-		var label = $('<label />').attr("for", id).text(setting.text);
++		var label = $('<label ></label>').attr("for", id).text(setting.text);
+ 		var textbox = $('<input type="text" class="textbox-22" />')
+ 							.attr("id", id)
+ 							.attr("title", tooltipText)
+diff --git a/js/UploadMethod.js b/js/UploadMethod.js
+index 7d2845d..beeb23b 100644
+--- a/js/UploadMethod.js
++++ b/js/UploadMethod.js
+@@ -82,11 +82,11 @@ function UploadMethod(idDlg, idParent, isPrefs)
+ 				'<tbody>' +
+ 					'<tr>' +
+ 						'<td><label for="' + this.id("rtorrent-ratio-group") + '">' + theUILang.autodlRatioGroup + '</label></td>' +
+-						'<td><select id="' + this.id("rtorrent-ratio-group") + '" title="' + theUILang.autodlTitle53 + '" /></td>' +
++						'<td><select id="' + this.id("rtorrent-ratio-group") + '" title="' + theUILang.autodlTitle53 + '"></select></td>' +
+ 						'<td><label for="' + this.id("rtorrent-channel") + '">' + theUILang.autodlChannel + '</label></td>' +
+-						'<td><select id="' + this.id("rtorrent-channel") + '" title="' + theUILang.autodlTitle54 + '" /></td>' +
++						'<td><select id="' + this.id("rtorrent-channel") + '" title="' + theUILang.autodlTitle54 + '"></select></td>' +
+ 						'<td><label for="' + this.id("rtorrent-priority") + '">' + theUILang.autodlPriority + '</label></td>' +
+-						'<td><select id="' + this.id("rtorrent-priority") + '" title="' + theUILang.autodlTitle55 + '" /></td>' +
++						'<td><select id="' + this.id("rtorrent-priority") + '" title="' + theUILang.autodlTitle55 + '"></select></td>' +
+ 					'</tr>' +
+ 				'</tbody>' +
+ 			'</table>' +
+@@ -116,9 +116,9 @@ function UploadMethod(idDlg, idParent, isPrefs)
+ 				'<tbody>' +
+ 					'<tr>' +
+ 						'<td><label for="' + this.id("rtorrent-ratio-group") + '">' + theUILang.autodlRatioGroup + '</label></td>' +
+-						'<td><select id="' + this.id("rtorrent-ratio-group") + '" title="' + theUILang.autodlTitle53 + '" /></td>' +
++						'<td><select id="' + this.id("rtorrent-ratio-group") + '" title="' + theUILang.autodlTitle53 + '"></select></td>' +
+ 						'<td><label for="' + this.id("rtorrent-channel") + '">' + theUILang.autodlChannel + '</label></td>' +
+-						'<td><select id="' + this.id("rtorrent-channel") + '" title="' + theUILang.autodlTitle54 + '" /></td>' +
++						'<td><select id="' + this.id("rtorrent-channel") + '" title="' + theUILang.autodlTitle54 + '"></select></td>' +
+ 					'</tr>' +
+ 				'</tbody>' +
+ 			'</table>' +
+@@ -126,7 +126,7 @@ function UploadMethod(idDlg, idParent, isPrefs)
+ 				'<tbody>' +
+ 					'<tr>' +
+ 						'<td><label for="' + this.id("rtorrent-priority") + '">' + theUILang.autodlPriority + '</label></td>' +
+-						'<td><select id="' + this.id("rtorrent-priority") + '" title="' + theUILang.autodlTitle55 + '" /></td>' +
++						'<td><select id="' + this.id("rtorrent-priority") + '" title="' + theUILang.autodlTitle55 + '"></select></td>' +
+ 					'</tr>' +
+ 				'</tbody>' +
+ 			'</table>' +
+@@ -197,15 +197,13 @@ function UploadMethod(idDlg, idParent, isPrefs)
+ 
+ 	var this_ = this;
+ 
++	// rDirBrowser adds its own button
++	$("#" + this.id("getdir-button")).remove();
++	$("#" + this.id("rt-getdir-button")).remove();
+ 	if (thePlugins.isInstalled("_getdir"))
+ 	{
+-		this.getdirButton1 = new theWebUI.rDirBrowser(idDlg, this.id("watchdir-folder"), this.id("getdir-button"));
+-		this.getdirButton2 = new theWebUI.rDirBrowser(idDlg, this.id("rtorrent-folder"), this.id("rt-getdir-button"));
+-	}
+-	else
+-	{
+-		$("#" + this.id("getdir-button")).remove();
+-		$("#" + this.id("rt-getdir-button")).remove();
++		this.getdirButton1 = new theWebUI.rDirBrowser(this.id("watchdir-folder"));
++		this.getdirButton2 = new theWebUI.rDirBrowser(this.id("rtorrent-folder"));
+ 	}
+ 
+ 	this.dropdown = new DropDownTabs(this.id("method"));

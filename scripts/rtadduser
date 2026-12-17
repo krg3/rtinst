@@ -283,7 +283,6 @@ fi
 
 if [ "$user" = "$SUDO_USER" ]; then
   echo "Will reset $user config, autodl filters and torrents will not be deleted"
-  cp -f /etc/rtinst/conf/ru.config /var/www/rutorrent/conf/config.php 
 fi
 
 ###############################

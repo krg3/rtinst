@@ -13,6 +13,11 @@ PATH=/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin:/bin:/sbin
 rundir=$(dirname $(readlink -f $0))
 branch=$1
 
+# repository to install from: RTINST_REPO if set, then the one already installed from, then the default
+repo=$RTINST_REPO
+[ -z "$repo" ] && [ -d /etc/rtinst ] && repo=$(git -C /etc/rtinst config --get remote.origin.url 2>/dev/null)
+[ -z "$repo" ] && repo=https://github.com/arakasi72/rtinst.git
+
 # function to ask user for y/n response
 ask_user(){
 local answer
@@ -70,21 +75,21 @@ if [ -d /etc/rtinst ] && [ -z $branch ]; then
       fi
     fi
   fi
-  if [ $(git ls-remote --tags --heads https://github.com/arakasi72/rtinst.git $branch | wc -l) -eq 0 ]; then
+  if [ $(git ls-remote --tags --heads $repo $branch | wc -l) -eq 0 ]; then
     echo "$branch has been deleted, using latest numbered release instead"
     branch=release
   fi
 fi
 
 if [ -z $branch ] || [ $branch = release ]; then
-  branch=$(basename "$(git ls-remote --tags https://github.com/arakasi72/rtinst.git | grep -o 'refs/tags/v.*' | sort -V | tail -1)")
+  branch=$(basename "$(git ls-remote --tags $repo | grep -o 'refs/tags/v.*' | sort -V | tail -1)")
   if [ -z $branch ]; then
     echo "Could not find a numbered release, using master instead"
     branch=master
   fi
 fi
 
-if [ $(git ls-remote --tags --heads https://github.com/arakasi72/rtinst.git $branch | wc -l) -eq 0 ]; then
+if [ $(git ls-remote --tags --heads $repo $branch | wc -l) -eq 0 ]; then
   echo "Could not find $branch, please try again"
   exit
 fi
@@ -92,7 +97,7 @@ fi
 echo "Installing rtinst $branch"
 cd
 rm -fr /etc/rtinst
-git clone -q https://github.com/arakasi72/rtinst.git /etc/rtinst
+git clone -q $repo /etc/rtinst
 cd /etc/rtinst
 git checkout $branch > /dev/null 2>&1
 cd
