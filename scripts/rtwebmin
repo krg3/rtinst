@@ -72,6 +72,16 @@ else
   sed -i '/^ssl=/ c\ssl=0' /etc/webmin/miniserv.conf
 fi
 
+# only accept connections from this server, webmin is accessed through nginx which provides the encryption
+if [ -z "$(grep ^bind= /etc/webmin/miniserv.conf)" ]; then
+  echo "bind=127.0.0.1" >> /etc/webmin/miniserv.conf
+else
+  sed -i '/^bind=/ c\bind=127.0.0.1' /etc/webmin/miniserv.conf
+fi
+
+# do not answer network discovery broadcasts
+sed -i '/^listen=/ d' /etc/webmin/miniserv.conf
+
 echo "Setting up Nginx Reverse Proxy"
 
 #set up default proxy settings
@@ -90,7 +100,7 @@ sed -i $lineno"i\        include \/etc\/nginx\/sites-available\/webmin-loc;\n" /
 
 #write the webmin nginx location file
 echo 'location /webmin/ {' > /etc/nginx/sites-available/webmin-loc
-echo '       proxy_pass http://localhost:10000/;' >> /etc/nginx/sites-available/webmin-loc
+echo '       proxy_pass http://127.0.0.1:10000/;' >> /etc/nginx/sites-available/webmin-loc
 echo '       proxy_redirect http://$host:10000/ /webmin/;' >> /etc/nginx/sites-available/webmin-loc
 echo '}' >> /etc/nginx/sites-available/webmin-loc
 

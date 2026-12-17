@@ -627,28 +627,26 @@ if [[ $phpver =~ php[78]\.[0-9] ]]; then
 fi
 
 #install unrar package
-if [ $osname = "Debian" ] && ! installed unrar; then
+# to change version update the version number and the checksum
+rarvers=730
+rarsum=34831e28e6171ec02c2c099d84062740160835db0b81c9a4935d472163bfa3da
+
+# version 5.71 was installed by earlier releases of rtinst and has known security issues, so is replaced
+if [ $osname = "Debian" ] && [ "$(uname -m)" = "x86_64" ] && ( ! installed unrar || unrar | grep -q "UNRAR 5\.71 " ); then
   echo "Installing rar/unrar"
-  cd $home
-  attempts=0
-  until [ -d rar ] || [ $attempts -gt 5 ]
-  do
-    attempts=$(( $attempts + 1 ))
-    if [ "$(uname -m)" = "x86_64" ]; then
-      wget http://www.rarlab.com/rar/rarlinux-x64-5.7.1.tar.gz >> $logfile 2>&1
-      tar xvzf rarlinux-x64-5.7.1.tar.gz >> $logfile 2>&1
-      rm rarlinux-x64-5.7.1.tar.gz
-    elif [ "$(uname -m)" = "x86_32" ]; then
-      wget http://www.rarlab.com/rar/rarlinux-5.7.1.tar.gz >> $logfile 2>&1
-      tar xvzf rarlinux-5.7.1.tar.gz >> $logfile 2>&1
-      rm rarlinux-5.7.1.tar.gz
-    fi
-  done
-  if [ -d rar ]; then
-    cp $home/rar/rar /bin/rar
-    cp $home/rar/unrar /bin/unrar
-    rm -r $home/rar
+  rartmp=$(mktemp -d)
+  rarfile=rarlinux-x64-$rarvers.tar.gz
+  wget -q --tries=5 -O $rartmp/$rarfile https://www.rarlab.com/rar/$rarfile >> $logfile 2>&1
+  if echo "$rarsum  $rartmp/$rarfile" | sha256sum -c - >> $logfile 2>&1; then
+    tar -xzf $rartmp/$rarfile -C $rartmp >> $logfile 2>&1
+    install -m 755 $rartmp/rar/rar $rartmp/rar/unrar /bin/
+  else
+    echo "Could not download rar/unrar, or the checksum does not match" | tee -a $logfile
   fi
+  rm -rf $rartmp
+elif [ $osname = "Debian" ] && ! installed unrar; then
+  # there is no rar download for other architectures, unrar is in the Debian non-free repository if enabled
+  aptitude -q=5 -y install unrar >> $logfile 2>&1
 elif [ $osname = "Ubuntu" ]; then
   aptitude -q=5 -y install unrar >> $logfile 2>&1
 fi
@@ -871,6 +869,12 @@ if [ $leflag = 0 ]; then
   sed -i "/ssl_certificate_key / c\        ssl_certificate_key /etc/letsencrypt/live/$serverdn/privkey.pem;" /etc/nginx/sites-available/default
 else
   sed -i "/^\(\s\|#\)*server_name/ c\        server_name $serverip;" /etc/nginx/sites-available/default
+fi
+
+# keep access to webmin if it has been set up by rtwebmin
+if [ -f /etc/nginx/sites-available/webmin-loc ]; then
+  lineno=$(grep -Fn 'location ~ /\.ht' /etc/nginx/sites-available/default | cut -d : -f 1 | tail -1)
+  sed -i $lineno"i\        include \/etc\/nginx\/sites-available\/webmin-loc;\n" /etc/nginx/sites-available/default
 fi
 
 service nginx restart && service $phpver-fpm restart
